@@ -246,7 +246,8 @@ address yourself; confirmation emails of double opt-in arrive as ordinary items.
   `foo+other@baz.com` are ignored and Bcc'd newsletters are found.
 - **Topic splitting:** the email is flattened into numbered blocks; a first AI call returns only titles and block
   ranges, so the original wording and images are never rewritten. Boilerplate is left out.
-- **Topic filters:** right after the split, before anything is summarised, a topic is dropped if its title contains a
+- **Topic filters:** right after the split, before anything is summarised, a topic is dropped if its title or the first
+  heading (`<h1>`–`<h6>`, such as `<h3>In Brief</h3>`) of its body contains a
   skip keyword (`SUBSCRIPTION_SKIP_KEYWORDS`, comma-separated, and/or `SUBSCRIPTION_SKIP_KEYWORDS_FILE`, one per line,
   `!` for comments) or if it is shorter than `SUBSCRIPTION_MIN_TOPIC_WORDS` words (default `0`, off). No AI call is spent
   on a dropped topic. Matching ignores case and looks at whole words: `sponsor` does not match "Sponsored", `sponsor*`

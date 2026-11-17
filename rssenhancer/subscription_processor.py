@@ -33,7 +33,7 @@ POLL_MINUTES = float(env("SUBSCRIPTION_POLL_MINUTES", "15"))
 LOOKBACK_DAYS = int(env("SUBSCRIPTION_LOOKBACK_DAYS", "7"))
 FEED_FORMAT = (env("SUBSCRIPTION_FEED_FORMAT", "rss") or "rss").lower()  # rss | atom
 MAX_ITEMS = 500
-SKIP_RULES = []  # compiled title keywords, loaded by make_worker()
+SKIP_RULES = []  # compiled keywords for topic titles and first headings, loaded by make_worker()
 MIN_TOPIC_CHARS = int(env("SUBSCRIPTION_MIN_TOPIC_CHARS", "0"))  # topics shorter than this many characters are dropped; 0 = off
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 ADDR_HEADERS = ["To", "Cc", "Delivered-To", "X-Original-To", "Envelope-To", "X-Forwarded-To"]
@@ -340,7 +340,7 @@ def item_author(from_header, subject):
 
 
 def load_skip_rules():
-    """Title keywords from SUBSCRIPTION_SKIP_KEYWORDS (comma-separated) and SUBSCRIPTION_SKIP_KEYWORDS_FILE (one per line)."""
+    """Title and first-heading keywords from SUBSCRIPTION_SKIP_KEYWORDS (comma-separated) and SUBSCRIPTION_SKIP_KEYWORDS_FILE (one per line)."""
     items = env("SUBSCRIPTION_SKIP_KEYWORDS", []) or []
     if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
         raise SystemExit("subscriptions.skip_keywords must be an array of strings")
@@ -358,14 +358,23 @@ def load_skip_rules():
 
 
 def keep_topics(topics, blocks):
-    """Drop topics whose title contains a skip keyword or whose text is shorter than MIN_TOPIC_CHARS characters
-    (the text of the topic without images, as it would be read). These checks come
-    before anything that costs an AI call, so a dropped topic is never summarised."""
+    """Drop topics whose title or first heading (<h1>..<h6>, e.g. <h3>In Brief</h3>) contains a skip keyword,
+    or whose text is shorter than MIN_TOPIC_CHARS characters (the text of the topic without images, as it
+    would be read). These checks come before anything that costs an AI call, so a dropped topic is never
+    summarised."""
     kept = []
     for t in topics:
-        hit = next((kw for kw, rx in SKIP_RULES if rx.search(t["title"])), None)
+        heading = next((b["text"] for b in blocks[t["start"]: t["end"] + 1] if b["kind"] == "h"), "")
+        hit, where = None, ""
+        for what, text in (("title", t["title"]), ("first heading", heading)):
+            if not text:
+                continue
+            hit = next((kw for kw, rx in SKIP_RULES if rx.search(text)), None)
+            if hit is not None:
+                where = what
+                break
         if hit is not None:
-            log("  dropped %r: the title contains %r" % (t["title"][:60], hit))
+            log("  dropped %r: the %s contains %r" % (t["title"][:60], where, hit))
             continue
         if MIN_TOPIC_CHARS > 0:
             chars = sum(len(b["text"]) for b in blocks[t["start"]: t["end"] + 1] if b["kind"] != "img")

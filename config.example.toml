@@ -17,6 +17,7 @@ feed_format = "rss"                # "rss" or "atom".
 poll_minutes = 15
 lookback_days = 7
 min_topic_chars = 0                # Drop shorter topics; 0 disables this filter.
+# Topics are dropped when their title or the first heading (<h1>-<h6>) of their body matches.
 skip_keywords = [
     # "sponsor*",
     # "advertisement",
