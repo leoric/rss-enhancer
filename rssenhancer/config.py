@@ -19,6 +19,7 @@ KEYS = {
     "IMAP_USER": "subscriptions.imap.user",
     "IMAP_PASSWORD": "subscriptions.imap.password",
     "IMAP_FOLDER": "subscriptions.imap.folder",
+    "IMAP_MARK_READ": "subscriptions.imap.mark_read",
     "SUBSCRIPTION_POLL_MINUTES": "subscriptions.poll_minutes",
     "SUBSCRIPTION_LOOKBACK_DAYS": "subscriptions.lookback_days",
     "SUBSCRIPTION_FEED_TITLE": "subscriptions.feed_title",

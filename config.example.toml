@@ -29,6 +29,7 @@ host = "imap.gmail.com"
 user = ""                          # Empty means address without the +tag.
 password = ""                      # Gmail: use an App Password.
 folder = "INBOX"                   # Gmail: "[Gmail]/All Mail" if needed.
+mark_read = true                   # Flag parsed emails as read; false opens the folder read-only.
 
 [subscriptions.summary]
 limit_words = 500

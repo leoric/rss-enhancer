@@ -29,6 +29,7 @@ IMAP_HOST = env("IMAP_HOST", "imap.gmail.com")
 IMAP_USER = env("IMAP_USER") or re.sub(r"\+[^@]*@", "@", ADDRESS)
 IMAP_PASSWORD = env("IMAP_PASSWORD")
 FOLDER = env("IMAP_FOLDER", "INBOX")
+MARK_READ = env("IMAP_MARK_READ", True)  # flag parsed emails \Seen; False keeps the folder read-only
 POLL_MINUTES = float(env("SUBSCRIPTION_POLL_MINUTES", "15"))
 LOOKBACK_DAYS = int(env("SUBSCRIPTION_LOOKBACK_DAYS", "7"))
 FEED_FORMAT = (env("SUBSCRIPTION_FEED_FORMAT", "rss") or "rss").lower()  # rss | atom
@@ -455,11 +456,21 @@ def matching_uids(M, uids, target, sample=None):
     return sorted(hits)
 
 
+def mark_read(M, uid):
+    """Flag one parsed email as read. A failure is only logged: the email is already in the feed."""
+    try:
+        typ, _ = M.uid("store", str(uid), "+FLAGS.SILENT", r"(\Seen)")
+        if typ != "OK":
+            warn("uid %d could not be marked as read (%s)" % (uid, typ))
+    except Exception as e:
+        warn("uid %d could not be marked as read: %s" % (uid, scrub(str(e))))
+
+
 def poll(state, call_ai):
     M = imaplib.IMAP4_SSL(IMAP_HOST)
     try:
         M.login(IMAP_USER, IMAP_PASSWORD)
-        typ, sel = M.select('"%s"' % FOLDER, readonly=True)
+        typ, sel = M.select('"%s"' % FOLDER, readonly=not MARK_READ)
         if typ != "OK":
             raise RuntimeError("cannot open folder %r" % FOLDER)
         log("logged in as %s, folder %r has %s message(s)" % (mask_address(IMAP_USER), FOLDER, sel[0].decode()))
@@ -501,6 +512,8 @@ def poll(state, call_ai):
             state["seen"] = sorted(seen)[-5000:]
             save_state(state)
             publish_items(state["items"])
+            if MARK_READ:
+                mark_read(M, uid)
             log("uid %d -> %d item(s)" % (uid, len(new)))
         state["seen"] = sorted(seen)[-5000:]
     finally:
@@ -552,6 +565,8 @@ def validate():
         raise SystemExit("Set SUBSCRIPTION_ADDRESS to a plus address, e.g. foo+bar@baz.com")
     if not IMAP_PASSWORD:
         raise SystemExit("Set IMAP_PASSWORD (use an app password)")
+    if not isinstance(MARK_READ, bool):
+        raise SystemExit("subscriptions.imap.mark_read must be true or false")
     if FEED_FORMAT not in ("rss", "atom"):
         raise SystemExit("SUBSCRIPTION_FEED_FORMAT must be rss or atom")
     load_skip_rules()

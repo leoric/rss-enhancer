@@ -244,6 +244,10 @@ address yourself; confirmation emails of double opt-in arrive as ordinary items.
 - **Address filter:** headers of recent messages are fetched and the target address must match exactly (case-insensitive)
   in `To`, `Cc`, `Delivered-To`, `X-Original-To`, `Envelope-To` or `X-Forwarded-To`, so `foo@baz.com` and
   `foo+other@baz.com` are ignored and Bcc'd newsletters are found.
+- **Mark as read:** once an email has been processed and published, it is flagged `\Seen` in the mailbox
+  (`subscriptions.imap.mark_read`, default `true`). Emails that fail are left unread and retried; emails that do not
+  match the address are never touched. Set it to `false` to open the folder read-only and leave all flags alone.
+  Marking needs write access to the folder, so a read-only IMAP account must use `false`.
 - **Topic splitting:** the email is flattened into numbered blocks; a first AI call returns only titles and block
   ranges, so the original wording and images are never rewritten. Boilerplate is left out.
 - **Topic filters:** right after the split, before anything is summarised, a topic is dropped if its title or the first
@@ -302,7 +306,7 @@ All settings live in one `config.toml`, copied from `config.example.toml`. Pytho
 
 - `[app]`: `port`, `host`, `public_url`, `data_dir`, `log_dir`, `access_log`.
 - `[subscriptions]`: mailbox address, feed title/format, polling, topic filters and `[[subscriptions.skip_keywords]]` is not used: `skip_keywords` is a plain string array.
-- `[subscriptions.imap]`: `host`, `user`, `password`, `folder`.
+- `[subscriptions.imap]`: `host`, `user`, `password`, `folder`, `mark_read`.
 - `[subscriptions.summary]`: `limit_words`, `long_words`, `factor`, `ratio`.
 - `[ai]` and `[ai.anthropic]`, `[ai.gemini]`, `[ai.openai]`, `[ai.deepseek]`, `[ai.local]`, `[ai.rapid_mlx]`: provider selection and credentials/model options.
 - `[hydrator]`: global feed polling, extraction and filter settings.
