@@ -467,6 +467,8 @@ def mark_read(M, uid):
 
 
 def poll(state, call_ai):
+    """One pass over the mailbox. Returns how many emails failed and were left for the next poll."""
+    failed = 0
     M = imaplib.IMAP4_SSL(IMAP_HOST)
     try:
         M.login(IMAP_USER, IMAP_PASSWORD)
@@ -489,7 +491,7 @@ def poll(state, call_ai):
             warn("nothing in the last %d days; check IMAP_FOLDER (Gmail: '[Gmail]/All Mail' if a filter "
                 "skips the inbox) or raise SUBSCRIPTION_LOOKBACK_DAYS" % LOOKBACK_DAYS)
         if not uids:
-            return
+            return failed
         sample = []
         hits = matching_uids(M, uids, ADDRESS, sample)
         seen.update(u for u in uids if u not in set(hits))  # never re-check non-matching mail
@@ -504,6 +506,7 @@ def poll(state, call_ai):
                 new = process_message(raw, call_ai)
             except Exception as e:  # leave unseen so it is retried next poll
                 error("uid %d failed, will retry: %s" % (uid, scrub(str(e))))
+                failed += 1
                 continue
             known = {it["guid"] for it in state["items"]}
             state["items"] = sorted([i for i in new if i["guid"] not in known] + state["items"],
@@ -516,6 +519,7 @@ def poll(state, call_ai):
                 mark_read(M, uid)
             log("uid %d -> %d item(s)" % (uid, len(new)))
         state["seen"] = sorted(seen)[-5000:]
+        return failed
     finally:
         try:
             M.logout()
@@ -591,9 +595,13 @@ def make_worker():
         except SystemExit as e:
             warn("the keyword list was not reloaded, keeping the previous one: %s" % e)
         try:
-            poll(state, call_ai)
+            failed = poll(state, call_ai)
             save_state(state)
-            log("poll finished, %d item(s) in the feed" % len(state["items"]))
+            if failed:
+                warn("poll finished with %d failed email(s), retrying them next poll; %d item(s) in the feed"
+                     % (failed, len(state["items"])))
+            else:
+                log("poll finished, %d item(s) in the feed" % len(state["items"]))
         finally:
             rapid_poll_done()
 

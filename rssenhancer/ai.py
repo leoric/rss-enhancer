@@ -205,10 +205,8 @@ def ensure_local(autostart):
             _local_model = LOCAL_MODEL
             log("rapid-mlx is ready", tag="ai")
             return
-        if st == "foreign":
-            _rapid_failed = True
-            stop_rapid_mlx()
-            raise RuntimeError("%s was taken by another service while rapid-mlx was starting" % LOCAL_URL)
+        # "foreign" is not fatal here: while the model loads, our own server may already hold the port but answer
+        # /models with an error page. Had another service taken the port, rapid-mlx would have exited (checked above).
         time.sleep(2)
     _rapid_failed = True
     stop_rapid_mlx()
